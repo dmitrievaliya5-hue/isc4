@@ -1,0 +1,93 @@
+﻿<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <title>Интернет-Радио</title>
+    <style>
+        body {
+            font-family: Arial;
+            background-color: #222;
+            color: white;
+            text-align: center;
+            padding-top: 50px;
+        }
+
+        .player {
+            background: #333;
+            display: inline-block;
+            padding: 30px;
+            border-radius: 15px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.5);
+        }
+
+        select, button {
+            padding: 10px;
+            font-size: 16px;
+            margin: 10px 0;
+        }
+
+        audio {
+            width: 100%;
+            margin-top: 20px;
+        }
+
+        .info {
+            margin-top: 20px;
+            font-size: 18px;
+            color: #4CAF50;
+        }
+    </style>
+</head>
+<body>
+    <div class="player">
+        <h2>📻 Интернет-Радио</h2>
+
+        <label>Выберите станцию: </label>
+        <select id="stationSelect" onchange="changeStation()">
+            <option value="rock">Рок</option>
+            <option value="jazz">Джаз</option>
+        </select>
+
+        <br>
+        <audio id="audioPlayer" controls autoplay></audio>
+
+        <div class="info">
+            <p>Текущий трек: <span id="currentTrack">Загрузка...</span></p>
+            <p>Слушателей онлайн: <span id="listenersCount">0</span></p>
+        </div>
+    </div>
+
+    <script>
+        const audio = document.getElementById('audioPlayer');
+        const select = document.getElementById('stationSelect');
+
+        function changeStation() {
+            const station = select.value;
+            // Добавляем ?t= для обхода кэша браузера
+            audio.src = `/stream/${station}?t=${Date.now()}`;
+            audio.play();
+        }
+
+        // Запускаем при загрузке
+        changeStation();
+
+        // Каждые 2 секунды обновляем данные о треке и слушателях
+        setInterval(async () => {
+            try {
+                const response = await fetch('/stations');
+                const data = await response.json();
+
+                const currentStation = select.value;
+                const stationInfo = data.find(s => s.id === currentStation);
+
+                if (stationInfo) {
+                    document.getElementById('currentTrack').innerText = stationInfo.currentTrack;
+                    document.getElementById('listenersCount').innerText = stationInfo.listeners;
+                }
+            } catch (e) {
+                console.log("Ошибка получения статуса");
+            }
+        }, 2000);
+    </script>
+</body>
+</html>
