@@ -3,24 +3,19 @@ using System.Collections.Concurrent;
 var builder = WebApplication.CreateBuilder(args);
 var app = builder.Build();
 
-// Раздаем статические файлы из папки wwwroot (сайт и музыку)
 app.UseDefaultFiles();
 app.UseStaticFiles();
 
-// Наш менеджер станций
 var manager = new StationManager();
 
-// 1. Отдаем HTML страницу по корневому адресу
 app.MapGet("/", () => Results.Redirect("/index.html"));
 
-// 2. Эндпоинт для получения списка станций (JSON)
 app.MapGet("/stations", () =>
 {
     var stations = manager.GetStationsInfo();
     return Results.Json(stations);
 });
 
-// 3. Эндпоинт потоковой передачи аудио
 app.MapGet("/stream/{station}", async (string station, HttpContext context) =>
 {
     if (!manager.StationExists(station))
@@ -30,13 +25,11 @@ app.MapGet("/stream/{station}", async (string station, HttpContext context) =>
         return;
     }
 
-    // Устанавливаем заголовки для аудиопотока
     context.Response.ContentType = "audio/mpeg";
     context.Response.Headers["Cache-Control"] = "no-cache";
     context.Response.Headers["X-Accel-Buffering"] = "no";
-    context.Response.Headers["Transfer-Encoding"] = "chunked";
+    // СТРОКА С Transfer-Encoding УДАЛЕНА
 
-    // Регистрируем слушателя
     manager.AddListener(station);
 
     try
@@ -86,7 +79,6 @@ app.MapGet("/stream/{station}", async (string station, HttpContext context) =>
 
 app.Run();
 
-// Класс для управления радиостанциями
 public class StationManager
 {
     private class Station
@@ -94,7 +86,6 @@ public class StationManager
         public List<string> Playlist { get; set; } = new();
         public int CurrentIndex { get; set; } = 0;
         public long CurrentPosition { get; set; } = 0;
-        // ИСПРАВЛЕНИЕ: Делаем поле для счетчика
         public int ListenersCount = 0;
     }
 
@@ -103,7 +94,6 @@ public class StationManager
     public StationManager()
     {
         string root = Path.Combine(Directory.GetCurrentDirectory(), "wwwroot", "Music");
-
         LoadStation("rock", Path.Combine(root, "rock"));
         LoadStation("jazz", Path.Combine(root, "jazz"));
     }
@@ -125,7 +115,7 @@ public class StationManager
     {
         if (_stations.TryGetValue(id, out var station))
         {
-            Interlocked.Increment(ref station.ListenersCount); // Теперь работает!
+            Interlocked.Increment(ref station.ListenersCount);
         }
     }
 
@@ -133,7 +123,7 @@ public class StationManager
     {
         if (_stations.TryGetValue(id, out var station))
         {
-            Interlocked.Decrement(ref station.ListenersCount); // Теперь работает!
+            Interlocked.Decrement(ref station.ListenersCount);
         }
     }
 
@@ -178,4 +168,4 @@ public class StationManager
         }
         return result;
     }
-}
+}пр
